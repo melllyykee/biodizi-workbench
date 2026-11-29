@@ -27,7 +27,7 @@ Biyoinformatiğe Giriş dersi dönem projesi, 2026-2027 Güz, Kulvar A.
 Python 3.10 veya üstü gerekir.
 
 ```bash
-git clone https://github.com/KULLANICI_ADI/biodizi-workbench.git
+git clone https://github.com/melllyykee/biodizi-workbench.git
 cd biodizi-workbench
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
