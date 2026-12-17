@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>BioDizi-Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1117);--side:light-dark(#f0f2f6,#262730);--ink:light-dark(#262730,#fafafa);--soft:light-dark(#6b7280,#a3a8b4);--line:light-dark(#d9dde4,#3b3f4b);--field:light-dark(#ffffff,#1a1c24);--accent:#2370cd;--err-bg:light-dark(#ffecec,#3e1f22);--err-ink:light-dark(#7d1b1b,#ffb4b4);--info-bg:light-dark(#e8f1fc,#172b45);--info-ink:light-dark(#0f3d75,#cfe3ff);--warn-bg:light-dark(#fff6e0,#3a3019);--warn-ink:light-dark(#6d4c00,#ffe2a1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.duzen{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);padding:28px 22px}
+main{padding:32px clamp(16px,4vw,56px) 48px;max-width:1240px}
+aside h2{font-size:22px;margin-bottom:14px}
+aside h3{font-size:18px;margin:26px 0 6px}
+.alan{margin:12px 0}
+label.baslik{display:block;font-size:14px;margin-bottom:6px}
+.secenek{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.secenek input{accent-color:#ff4b4b;width:18px;height:18px;margin:0}
+input[type=number],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{font-family:"Source Code Pro",ui-monospace,monospace;font-size:14px;min-height:150px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.soluk{color:var(--soft);font-size:14px}
+@media (max-width:860px){.duzen{grid-template-columns:minmax(0,1fr)}aside{order:2}main{order:1;padding-top:24px}}
+</style>
+<div class="duzen">
+<aside aria-label="Ayarlar">
+  <h2>Ayarlar</h2>
+  <div class="alan" role="radiogroup" aria-labelledby="yontem-baslik">
+    <span class="baslik soluk" id="yontem-baslik">Hizalama türü</span>
+    <label class="secenek"><input type="radio" name="yontem" id="yontem-global" value="global" checked> Global (Needleman-Wunsch)</label>
+    <label class="secenek"><input type="radio" name="yontem" id="yontem-lokal" value="local"> Lokal (Smith-Waterman)</label>
+  </div>
+  <h3>Puanlama</h3>
+  <p class="soluk" id="tur-notu">Dizi türü: —</p>
+  <div id="dna-ayar">
+    <div class="alan"><label class="baslik" for="match">Eşleşme puanı</label><input type="number" id="match" value="1" step="1"></div>
+    <div class="alan"><label class="baslik" for="mismatch">Uyuşmazlık puanı</label><input type="number" id="mismatch" value="-1" step="1"></div>
+    <div class="alan"><label class="baslik" for="gap-dna">Boşluk (gap) cezası</label><input type="number" id="gap-dna" value="-2" step="1" max="0"></div>
+  </div>
+  <div id="protein-ayar" hidden>
+    <div class="alan"><label class="baslik" for="matris">Skor matrisi</label><select id="matris"><option>BLOSUM62</option><option>PAM250</option></select></div>
+    <div class="alan"><label class="baslik" for="gap-protein">Boşluk (gap) cezası</label><input type="number" id="gap-protein" value="-8" step="1" max="0"></div>
+  </div>
+</aside>
+
+<main>
+<style>
+header h1{font-size:clamp(34px,5vw,48px);font-weight:700;letter-spacing:-.5px}
+header p{margin:10px 0 0;color:var(--soft)}
+.not{border-radius:8px;padding:12px 16px;margin:18px 0 6px;font-size:15px}
+.not.bilgi{background:var(--info-bg);color:var(--info-ink)}
+.not.hata{background:var(--err-bg);color:var(--err-ink)}
+.not.uyari{background:var(--warn-bg);color:var(--warn-ink)}
+section{margin-top:34px}
+section h2{font-size:28px;font-weight:700;margin-bottom:14px}
+.yatay{display:flex;flex-wrap:wrap;gap:6px 22px}
+.iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:600px){.iki{grid-template-columns:minmax(0,1fr)}}
+input[type=file]{font:inherit;font-size:15px;max-width:100%}
+.kod{font-family:"Source Code Pro",ui-monospace,monospace;font-size:13px;background:var(--side);padding:12px 14px;border-radius:8px;white-space:pre;margin:8px 0 0}
+</style>
+  <header>
+    <h1>BioDizi-Workbench</h1>
+    <p>İki dizinin global ve lokal hizalamasını dinamik programlama matrisiyle adım adım gösterir.</p>
+    <div class="not bilgi">Bu sayfa BioDizi-Workbench'in kurulum gerektirmeyen web sürümüdür. Projenin Python/Streamlit uygulamasındaki algoritmalar, puanlama ve hata kuralları burada tarayıcıda çalışır; sonuçları Python sürümüyle 840 hizalamada birebir aynıdır.</div>
+  </header>
+
+  <section aria-labelledby="b1">
+    <h2 id="b1">1. Diziler</h2>
+    <div class="alan" role="radiogroup" aria-labelledby="giris-baslik">
+      <span class="baslik soluk" id="giris-baslik">Giriş yöntemi</span>
+      <div class="yatay">
+        <label class="secenek"><input type="radio" name="giris" id="giris-ornek" value="ornek" checked> Örnek veri</label>
+        <label class="secenek"><input type="radio" name="giris" id="giris-dosya" value="dosya"> Dosya yükle</label>
+        <label class="secenek"><input type="radio" name="giris" id="giris-metin" value="metin"> Metin yapıştır</label>
+      </div>
+    </div>
+    <div class="alan" id="ornek-alan"><label class="baslik" for="ornek">Örnek</label>
+      <select id="ornek">
+        <option value="dna_ornek.fasta">DNA ders örneği (GATTACA / GCATGCG)</option>
+        <option value="protein_ornek.fasta">Protein ders örneği (HEAGAWGHEE / PAWHEAE)</option>
+        <option value="coklu_dna.fasta">Üç DNA dizisi</option>
+        <option value="uzun_dna.fasta">Uzun DNA çifti (120 / 114 harf)</option>
+      </select></div>
+    <div class="alan" id="dosya-alan" hidden><label class="baslik" for="dosya">FASTA dosyası (.fasta, .fa, .faa, .fna, .txt; en fazla 1 MB)</label><input type="file" id="dosya" accept=".fasta,.fa,.faa,.fna,.txt"></div>
+    <div class="alan" id="metin-alan" hidden><label class="baslik" for="metin">FASTA metni</label><textarea id="metin" spellcheck="false" placeholder=">dizi1&#10;GATTACA&#10;>dizi2&#10;GCATGCG"></textarea></div>
+    <div class="iki" id="secim-alan" hidden>
+      <div class="alan"><label class="baslik" for="secim1">1. dizi</label><select id="secim1"></select></div>
+      <div class="alan"><label class="baslik" for="secim2">2. dizi</label><select id="secim2"></select></div>
+    </div>
+    <div id="mesaj"></div>
+    <p class="soluk" id="dizi-bilgi"></p>
+  </section>
+
+<style>
+.kartlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.kart span{display:block;font-size:14px}
+.kart b{display:block;font-size:clamp(28px,4vw,38px);font-weight:400;line-height:1.2}
+@media (max-width:600px){.kartlar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hiz{font-family:"Source Code Pro",ui-monospace,monospace;font-size:14px;line-height:1.55;overflow-x:auto}
+.hiz-aciklama{margin-top:10px;font-size:13px;opacity:.85}
+</style>
+  <section aria-labelledby="b2" id="sonuc-bolumu" hidden>
+    <h2 id="b2">2. Hizalama</h2>
+    <div class="kartlar">
+      <div class="kart"><span>Skor</span><b id="k-skor"></b></div>
+      <div class="kart"><span>Özdeşlik</span><b id="k-ozdeslik"></b></div>
+      <div class="kart"><span>Boşluk</span><b id="k-bosluk"></b></div>
+      <div class="kart"><span>Hizalama uzunluğu</span><b id="k-uzunluk"></b></div>
+    </div>
+    <div id="hizalama"></div>
+  </section>
+
+<style>
+#grafik{max-width:100%;overflow-x:auto}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+button:hover{border-color:#ff4b4b;color:#ff4b4b}
+details{margin-top:34px;border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+footer{margin-top:40px;font-size:14px;color:var(--soft)}
+</style>
+  <section aria-labelledby="b3" id="matris-bolumu" hidden>
+    <h2 id="b3">3. Dinamik programlama matrisi</h2>
+    <div id="grafik"></div>
+    <p class="soluk" id="grafik-notu"></p>
+  </section>
+
+  <section aria-labelledby="b4" id="metin-bolumu" hidden>
+    <h2 id="b4">4. Sonuç metni</h2>
+    <div class="yatay"><button type="button" id="kopyala-hiz">Hizalamayı kopyala</button><button type="button" id="kopyala-csv">Matrisi kopyala (CSV)</button><span class="soluk" id="kopya-notu" aria-live="polite"></span></div>
+    <pre class="kod" id="sonuc-metni"></pre>
+  </section>
+
+  <details>
+    <summary>Nasıl çalışır?</summary>
+    <p><b>Global hizalama (Needleman-Wunsch)</b> iki diziyi baştan sona hizalar. Matrisin her hücresi, o noktaya kadarki en iyi hizalamanın skorudur ve üç yoldan birinden gelir: çapraz (iki harf hizalandı), yukarı ya da sol (bir boşluk eklendi). Skor sağ alt köşededir; geri izleme oradan sol üst köşeye gider.</p>
+    <p><b>Lokal hizalama (Smith-Waterman)</b> iki dizinin en benzer parçasını bulur. Hücre değerleri 0'ın altına düşmez; 0, hizalamanın orada yeniden başlayabileceği anlamına gelir. Skor matristeki en büyük değerdir; geri izleme 0'a ulaşınca durur.</p>
+    <p>Eşit skorlarda öncelik sırası çapraz, yukarı, soldur. Protein dizilerinde BLOSUM62 ya da PAM250 skor matrisi kullanılır.</p>
+  </details>
+
+  <footer>Biyoinformatiğe Giriş dersi dönem projesi · 2026-2027 Güz · Kulvar A · Melike Eryaş, Ayşe Hümeyra Özmen, Zeynep Karahan</footer>
+</main>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script type="module">
+import * as C from "./core.js";
+{
+const $ = (id) => document.getElementById(id);
+const secili = (ad) => document.querySelector(`input[name=${ad}]:checked`).value;
+const YONTEM_ADI = { global: "Global (Needleman-Wunsch)", local: "Lokal (Smith-Waterman)" };
+let dosyaMetni = null, dosyaHatasi = null, sonMetin = "", sonCsv = "";
+
+function mesajGoster(tur, metin) {
+  const kutu = $("mesaj");
+  kutu.textContent = "";
+  if (!metin) return;
+  const [ana, ornek] = metin.split("\n\n");
+  const d = document.createElement("div");
+  d.className = "not " + tur; d.textContent = ana; kutu.append(d);
+  if (ornek) { const p = document.createElement("pre"); p.className = "kod"; p.textContent = ornek; kutu.append(p); }
+}
+function sonuclariGizle() { for (const id of ["sonuc-bolumu", "matris-bolumu", "metin-bolumu"]) $(id).hidden = true; }
+
+function kaynakMetni() {
+  const g = secili("giris");
+  $("ornek-alan").hidden = g !== "ornek"; $("dosya-alan").hidden = g !== "dosya"; $("metin-alan").hidden = g !== "metin";
+  if (g === "ornek") return C.ORNEK_DOSYALAR[$("ornek").value];
+  if (g === "dosya") { if (dosyaHatasi) throw Object.assign(new Error(dosyaHatasi), { kullanici: true }); return dosyaMetni; }
+  return $("metin").value.trim() ? $("metin").value : null;
+}
+
+function secimleriKur(diziler) {
+  const alan = $("secim-alan");
+  if (diziler.length <= 2) { alan.hidden = true; return [0, 1]; }
+  alan.hidden = false;
+  for (const [id, varsayilan] of [["secim1", 0], ["secim2", 1]]) {
+    const s = $(id), onceki = s.value, imza = diziler.map((d) => d[0] + d[1].length).join("|");
+    if (s.dataset.imza !== imza) {
+      s.textContent = "";
+      diziler.forEach(([ad, dz], k) => { const o = document.createElement("option"); o.value = k; o.textContent = `${k + 1}. ${ad} (${dz.length} harf)`; s.append(o); });
+      s.dataset.imza = imza; s.value = String(varsayilan);
+    } else if (onceki !== "") s.value = onceki;
+  }
+  return [Number($("secim1").value), Number($("secim2").value)];
+}
+
+function guncelle() {
+  try {
+    const kaynak = kaynakMetni();
+    if (kaynak == null) { $("secim-alan").hidden = true; $("dizi-bilgi").textContent = ""; sonuclariGizle(); mesajGoster("bilgi", "Başlamak için bir FASTA dosyası yükleyin ya da metin yapıştırın."); return; }
+    const diziler = C.readSequences(kaynak);
+    const [k1, k2] = secimleriKur(diziler);
+    if (k1 === k2) { sonuclariGizle(); mesajGoster("uyari", "İki farklı dizi seçin."); return; }
+    const [[ad1, s1], [ad2, s2]] = [diziler[k1], diziler[k2]];
+    const t1 = C.detectType(s1), t2 = C.detectType(s2);
+    $("dizi-bilgi").textContent = `1. dizi: ${ad1} · ${s1.length} harf · ${t1}  —  2. dizi: ${ad2} · ${s2.length} harf · ${t2}`;
+    $("tur-notu").textContent = `Dizi türü: ${t1}`;
+    const protein = t1 === "protein";
+    $("dna-ayar").hidden = protein; $("protein-ayar").hidden = !protein;
+    const sayiOku = (id) => { const v = Number($(id).value); return Number.isFinite(v) ? v : 0; };
+    const scoring = protein
+      ? C.getScoring("protein", $("matris").value, C.DEFAULT_MATCH, C.DEFAULT_MISMATCH, sayiOku("gap-protein"))
+      : C.getScoring(t1, null, sayiOku("match"), sayiOku("mismatch"), sayiOku("gap-dna"));
+    C.checkPair(s1, s2, scoring);
+    const yontem = secili("yontem");
+    const r = (yontem === "global" ? C.needlemanWunsch : C.smithWaterman)(s1, s2, scoring);
+    mesajGoster(null, "");
+    goster(r, ad1, ad2, YONTEM_ADI[yontem]);
+  } catch (e) {
+    if (!e.kullanici) console.error(e);
+    sonuclariGizle(); mesajGoster("hata", e.kullanici ? e.message : "Beklenmeyen bir hata oluştu: " + e.message);
+  }
+}
+
+function goster(r, ad1, ad2, yontemAdi) {
+  $("k-skor").textContent = C.sayi(r.score);
+  $("k-ozdeslik").textContent = "%" + r.identity.toFixed(1);
+  $("k-bosluk").textContent = String(r.gaps);
+  $("k-uzunluk").textContent = String(r.aligned1.length);
+  $("hizalama").innerHTML = C.renderAlignment(r);   // renderAlignment harfleri kaçışlayarak yazar
+  sonMetin = C.hizalamaMetni(r, ad1, ad2, yontemAdi); sonCsv = C.matrisCsv(r);
+  $("sonuc-metni").textContent = sonMetin;
+  for (const id of ["sonuc-bolumu", "matris-bolumu", "metin-bolumu"]) $(id).hidden = false;
+  if (Math.max(r.seq1.length, r.seq2.length) <= C.MAX_HEATMAP_LENGTH && window.Plotly) {
+    isiHaritasi(r);
+    $("grafik-notu").textContent = "Her hücrenin rengi skorunu gösterir. Siyah çerçeveli hücreler (uzun dizilerde siyah çizgi) traceback yolunu gösterir. Hücrenin üstüne gelince harfleri ve skoru görebilirsiniz.";
+  } else {
+    if (window.Plotly) Plotly.purge($("grafik")); $("grafik").textContent = "";
+    $("grafik-notu").textContent = window.Plotly
+      ? `Diziler ${C.MAX_HEATMAP_LENGTH} harften uzun olduğu için matris çizilmedi. Matrisi aşağıdan CSV olarak kopyalayabilirsiniz.`
+      : "Grafik kütüphanesi yüklenemedi; matris aşağıdan CSV olarak kopyalanabilir.";
+  }
+}
+
+const IKI_YONLU = [[0, "#ec4647"], [0.25, "#f5a3a3"], [0.5, "#efefef"], [0.75, "#84b9f3"], [1, "#2370cd"]];
+const SIRALI = [[0, "#cce3fd"], [0.5, "#6aabf1"], [1, "#2370cd"]];
+function isiHaritasi(r) {
+  const M = r.matrix, n = M.length - 1, m = M[0].length - 1, enBuyuk = Math.max(n, m);
+  const kucuk = enBuyuk <= 20, orta = enBuyuk <= 40, global = r.mode === "global";
+  const satirH = ["–", ...r.seq1], sutunH = ["–", ...r.seq2];
+  const custom = M.map((_, i) => M[0].map((__, j) => `${satirH[i]} / ${sutunH[j]}`));
+  const ink = getComputedStyle(document.body).color;
+  const isi = { type: "heatmap", z: M, x: [...Array(m + 1).keys()], y: [...Array(n + 1).keys()], customdata: custom,
+    colorscale: global ? IKI_YONLU : SIRALI, xgap: orta ? 2 : 0, ygap: orta ? 2 : 0,
+    hovertemplate: "Satır %{y}, sütun %{x}<br>Harfler: %{customdata}<br>Skor: %{z:.4~g}<extra></extra>",
+    colorbar: { title: { text: "Skor" }, thickness: 12, outlinewidth: 0 } };
+  if (global) isi.zmid = 0; else isi.zmin = 0;
+  if (kucuk) { isi.texttemplate = "%{z:.4~g}"; isi.textfont = { color: "#191919", size: 12 }; }
+  const izler = [isi], sekiller = [];
+  if (r.path.length) {
+    izler.push({ type: "scatter", mode: "lines", x: r.path.map((p) => p[1]), y: r.path.map((p) => p[0]),
+      line: { color: orta ? "rgba(25,25,25,0.35)" : "#191919", width: orta ? 1.5 : 2 }, hoverinfo: "skip", showlegend: false });
+    if (orta) for (const [i, j] of r.path) sekiller.push({ type: "rect", x0: j - 0.42, x1: j + 0.42, y0: i - 0.42, y1: i + 0.42, line: { color: "#191919", width: 2.5 } });
+  }
+  const xe = { title: { text: "2. dizi" }, side: "top", showgrid: false, zeroline: false, ticks: "", constrain: "domain" };
+  const ye = { title: { text: "1. dizi" }, autorange: "reversed", showgrid: false, zeroline: false, ticks: "", scaleanchor: "x", constrain: "domain" };
+  if (m <= 60) Object.assign(xe, { tickmode: "array", tickvals: [...Array(m + 1).keys()], ticktext: sutunH });
+  if (n <= 60) Object.assign(ye, { tickmode: "array", tickvals: [...Array(n + 1).keys()], ticktext: satirH });
+  const hucre = enBuyuk <= 20 ? 32 : enBuyuk <= 60 ? 16 : 4;
+  const genislik = Math.min(1100, Math.max(380, hucre * (m + 1) + 190), $("grafik").clientWidth || 1100);
+  const yukseklik = Math.min(900, Math.max(320, hucre * (n + 1) + 110));
+  Plotly.react($("grafik"), izler, { xaxis: xe, yaxis: ye, shapes: sekiller, width: genislik, height: yukseklik,
+    margin: { l: 60, r: 20, t: 70, b: 20 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { family: '"Source Sans 3", sans-serif', color: ink } }, { displaylogo: false, responsive: false });
+}
+
+async function kopyala(metin) {
+  try { await navigator.clipboard.writeText(metin); $("kopya-notu").textContent = "Kopyalandı."; }
+  catch { $("kopya-notu").textContent = "Kopyalanamadı; metni seçip kopyalayabilirsiniz."; }
+}
+$("kopyala-hiz").addEventListener("click", () => kopyala(sonMetin));
+$("kopyala-csv").addEventListener("click", () => kopyala(sonCsv));
+
+$("dosya").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; dosyaMetni = null; dosyaHatasi = null;
+  if (f) { try { dosyaMetni = C.dosyadanMetin(f.name, new Uint8Array(await f.arrayBuffer())); } catch (err) { dosyaHatasi = err.message; } }
+  guncelle();
+});
+let zamanlayici;
+$("metin").addEventListener("input", () => { clearTimeout(zamanlayici); zamanlayici = setTimeout(guncelle, 300); });
+for (const el of document.querySelectorAll("input[type=radio], select, input[type=number]")) el.addEventListener(el.type === "number" ? "input" : "change", guncelle);
+const tema = new MutationObserver(guncelle); tema.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+let sonGenislik = 0, rz;
+const genislikIzle = new ResizeObserver(() => {
+  const w = $("grafik").clientWidth;
+  if (Math.abs(w - sonGenislik) < 8) return;
+  sonGenislik = w; clearTimeout(rz); rz = setTimeout(guncelle, 200);
+});
+genislikIzle.observe($("grafik"));
+guncelle();
+}
+</script>
+</body>
+</html>
