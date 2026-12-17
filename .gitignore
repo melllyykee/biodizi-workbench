@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Sanal ortam
+.venv/
+venv/
+
+# Streamlit gizli ayarlar
+.streamlit/secrets.toml
+
+# İşletim sistemi ve editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

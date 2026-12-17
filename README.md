@@ -22,6 +22,19 @@ Biyoinformatiğe Giriş dersi dönem projesi, 2026-2027 Güz, Kulvar A.
 - Renkli hizalama gösterimi, skor ve % özdeşlik
 - Sonucu txt ve CSV olarak indirme
 
+## Kurulumsuz web sürümü
+
+`web/` klasöründe uygulamanın tarayıcıda çalışan, kurulum gerektirmeyen sürümü bulunur (`index.html`, `core.js`). Algoritmalar, puanlama ve hata kuralları Python modüllerinden JavaScript'e çevrilmiştir; 840 hizalamada sonuçlar (skor, hizalama, özdeşlik, matris) Python sürümüyle birebir aynıdır. Proje Netlify üzerinde bu dosyalarla yayınlanmıştır.
+
+## Kolay başlatma (çift tıklayarak)
+
+Bilgisayarda Python 3.10 veya üstü kurulu olmalıdır.
+
+- **Windows:** `BASLAT_Windows.bat` dosyasına çift tıklayın.
+- **macOS:** `BASLAT_Mac.command` dosyasına sağ tıklayıp **Aç**'ı seçin. İlk seferde macOS onay isteyebilir, sonraki açılışlarda çift tıklamak yeterlidir.
+
+İlk çalıştırmada gerekli kütüphaneler kurulur (birkaç dakika). Ardından site tarayıcıda kendiliğinden açılır. Siteyi kapatmak için açılan siyah pencereyi kapatın.
+
 ## Kurulum
 
 Python 3.10 veya üstü gerekir.
@@ -55,6 +68,8 @@ Testler şunları kontrol eder: hatalı girişlerin doğru mesajla reddedilmesi,
 ```text
 biodizi-workbench/
 ├── app.py                 # Streamlit ana sayfası (Zeynep)
+├── BASLAT_Windows.bat     # Windows için çift tıklamalı başlatıcı
+├── BASLAT_Mac.command     # macOS için çift tıklamalı başlatıcı
 ├── biodizi/
 │   ├── models.py          # Ortak paketler: Scoring, AlignmentResult (Melike)
 │   ├── io_utils.py        # Dizi okuma, tür tanıma, puanlama (Melike)
@@ -62,6 +77,7 @@ biodizi-workbench/
 │   └── plots.py           # Isı haritası, renkli hizalama (Zeynep)
 ├── tests/                 # Her modülün testleri
 ├── data/examples/         # Örnek ve hatalı FASTA dosyaları
+├── web/                   # Kurulumsuz tarayıcı sürümü (index.html, core.js)
 ├── docs/
 │   ├── sozlesme.md        # Modüller arası sözleşme
 │   ├── yz_beyani.md       # Yapay zeka kullanım kaydı
